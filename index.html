@@ -1,0 +1,646 @@
+<!doctype html>
+<!-- Privacy Screen standalone build 3: dark mode, full safe-area dimming, calibrated tilt reset -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f2f2f7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Privacy Screen</title>
+  <style>
+    :root {
+      --blue: #007aff;
+      --green: #34c759;
+      --bg: #f2f2f7;
+      --card: #fff;
+      --text: #111114;
+      --secondary: #8e8e93;
+      --line: rgba(60,60,67,.16);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button, input { font: inherit; }
+    button { color: inherit; }
+
+    .app {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      transition: background 220ms ease, color 220ms ease;
+    }
+
+    .app.dark-mode {
+      --bg: #1c1c1e;
+      --card: #2c2c2e;
+      --text: #f5f5f7;
+      --secondary: #98989d;
+      --line: rgba(84,84,88,.65);
+    }
+
+    .topbar {
+      position: sticky;
+      z-index: 10;
+      top: 0;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      min-height: 54px;
+      padding: max(8px, env(safe-area-inset-top)) 16px 8px;
+      border-bottom: .5px solid rgba(60,60,67,.08);
+      background: rgba(242,242,247,.88);
+      backdrop-filter: saturate(180%) blur(18px);
+      -webkit-backdrop-filter: saturate(180%) blur(18px);
+    }
+
+    .dark-mode .topbar {
+      border-bottom-color: rgba(84,84,88,.35);
+      background: rgba(28,28,30,.88);
+    }
+
+    .topbar h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -.02em;
+      white-space: nowrap;
+    }
+
+    .back {
+      display: flex;
+      align-items: center;
+      justify-self: start;
+      padding: 7px 0;
+      border: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 17px;
+    }
+
+    .back b {
+      margin-right: 3px;
+      font-size: 32px;
+      font-weight: 300;
+      line-height: 14px;
+      transform: translateY(-1px);
+    }
+
+    .content {
+      width: min(100%, 520px);
+      margin: 0 auto;
+      padding: 8px 16px calc(30px + env(safe-area-inset-bottom));
+    }
+
+    section { margin-top: 25px; }
+
+    .label {
+      margin: 0 16px 7px;
+      color: #6d6d72;
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .card {
+      overflow: hidden;
+      border-radius: 12px;
+      background: var(--card);
+      box-shadow: 0 .5px 0 rgba(0,0,0,.035);
+    }
+
+    .appearance { padding-top: 20px; }
+
+    .appearance-grid {
+      display: grid;
+      grid-template-columns: repeat(2,1fr);
+      gap: 30px;
+      max-width: 310px;
+      margin: 0 auto 16px;
+    }
+
+    .look {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      font-size: 14px;
+      border: 0;
+      background: transparent;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .preview {
+      position: relative;
+      width: 82px;
+      height: 126px;
+      overflow: hidden;
+      border: 1px solid rgba(0,0,0,.15);
+      border-radius: 8px;
+      background: #f6f6f8;
+      box-shadow: 0 2px 8px rgba(0,0,0,.08);
+    }
+
+    .preview.dark { background: #0c0c0f; border-color: rgba(0,0,0,.7); }
+
+    .time {
+      position: absolute;
+      z-index: 2;
+      top: 4px;
+      width: 100%;
+      color: #fff;
+      font-size: 8px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .wallpaper {
+      height: 75px;
+      background: linear-gradient(145deg,#ff453a 0 28%,#ff9f0a 28% 43%,#ff2d55 43% 63%,#af52de 63% 78%,#5e5ce6 78%);
+    }
+
+    .dark .wallpaper {
+      background: radial-gradient(circle at 70% 25%,#ff375f 0 12%,transparent 31%),linear-gradient(150deg,#19124e,#49155e 52%,#071f47);
+    }
+
+    .preview-lines { margin: 10px 8px; }
+
+    .preview-lines i {
+      display: block;
+      height: 6px;
+      margin-bottom: 7px;
+      border-radius: 4px;
+      background: #d1d1d6;
+    }
+
+    .dark .preview-lines i { background: #3a3a3c; }
+
+    .check {
+      display: grid;
+      width: 18px;
+      height: 18px;
+      place-items: center;
+      border-radius: 50%;
+      background: var(--blue);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .empty-check { width: 18px; height: 18px; }
+
+    .line {
+      height: .5px;
+      margin-left: 16px;
+      background: var(--line);
+    }
+
+    .row {
+      display: flex;
+      min-height: 48px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 8px 16px;
+    }
+
+    .toggle {
+      position: relative;
+      flex: 0 0 auto;
+      width: 51px;
+      height: 31px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: #e9e9ea;
+      cursor: pointer;
+      transition: background 180ms ease;
+    }
+
+    .toggle::after {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 2px 5px rgba(0,0,0,.25), 0 0 1px rgba(0,0,0,.18);
+      content: "";
+      transition: transform 190ms cubic-bezier(.25,.1,.25,1);
+    }
+
+    .toggle.on { background: var(--green); }
+    .toggle.on::after { transform: translateX(20px); }
+
+    .slider-row {
+      display: grid;
+      min-height: 50px;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 13px;
+      padding: 7px 16px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      height: 4px;
+      margin: 0;
+      accent-color: var(--blue);
+    }
+
+    .small-a { font-size: 13px; }
+    .large-a { font-size: 23px; font-weight: 500; }
+    .sun { color: #747478; line-height: 1; }
+    .sun.small { font-size: 20px; }
+    .sun.large { font-size: 28px; }
+
+    .footnote {
+      margin: 8px 16px 0;
+      color: #6d6d72;
+      font-size: 12px;
+      line-height: 1.3;
+    }
+
+    .error { color: #d70015; }
+
+    .privacy-row { min-height: 56px; }
+
+    .privacy-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .privacy-title b { font-weight: 500; }
+    .privacy-title small { color: var(--secondary); font-size: 12px; }
+
+    .privacy-controls {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      transition: max-height 300ms ease, opacity 220ms ease;
+    }
+
+    .privacy-controls.open { max-height: 205px; opacity: 1; }
+
+    .intensity {
+      display: block;
+      padding: 11px 16px 10px;
+    }
+
+    .intensity > span {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .intensity b { font-weight: 500; }
+    .intensity strong { color: var(--secondary); font-weight: 400; }
+
+    .meter {
+      position: relative;
+      width: 104px;
+      height: 5px;
+      margin: 5px auto 14px;
+      border-radius: 999px;
+      background: #dedee3;
+    }
+
+    .meter::after {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      width: 1px;
+      height: 13px;
+      background: #a8a8ad;
+      content: "";
+    }
+
+    .meter span {
+      position: absolute;
+      z-index: 1;
+      top: -4px;
+      left: calc(50% - 7px);
+      width: 14px;
+      height: 14px;
+      border: 2px solid #fff;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 1px 4px rgba(0,0,0,.24);
+      transition: transform 90ms linear;
+    }
+
+    .calibrate {
+      display: block;
+      width: calc(100% - 32px);
+      margin: 2px 16px 14px;
+      padding: 9px 12px;
+      border: 0;
+      border-radius: 9px;
+      background: rgba(0,122,255,.1);
+      color: var(--blue);
+      font-size: 14px;
+      font-weight: 500;
+    }
+
+    .night { margin-top: 26px; }
+
+    .night button {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+    }
+
+    .value { display: flex; align-items: center; gap: 8px; color: var(--secondary); }
+    .value i { font-size: 25px; font-style: normal; font-weight: 300; }
+
+    .shade {
+      position: fixed;
+      z-index: 100;
+      inset: 0;
+      pointer-events: none;
+      background: #000;
+      opacity: 0;
+      min-width: 100vw;
+      min-height: 100dvh;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      transition: opacity 140ms ease-out;
+    }
+
+    .dark-mode .label,
+    .dark-mode .footnote { color: #98989d; }
+
+    .dark-mode .toggle:not(.on) { background: #48484a; }
+
+    @media (min-width: 720px) {
+      .content { padding-top: 20px; }
+      .card { border: .5px solid rgba(60,60,67,.06); }
+    }
+
+    @media (max-width: 380px) {
+      .topbar { padding-inline: 10px; }
+      .topbar h1, .back { font-size: 15px; }
+      .content { padding-inline: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" id="app">
+    <header class="topbar">
+      <button class="back" type="button"><b>‹</b> Settings</button>
+      <h1>Display &amp; Brightness</h1>
+      <div></div>
+    </header>
+
+    <div class="content">
+      <section>
+        <p class="label">APPEARANCE</p>
+        <div class="card appearance">
+          <div class="appearance-grid">
+            <button class="look" id="lightMode" type="button" aria-pressed="true" aria-label="Use light appearance">
+              <div class="preview">
+                <div class="time">9:41</div><div class="wallpaper"></div>
+                <div class="preview-lines"><i></i><i></i></div>
+              </div>
+              <span>Light</span><span class="check" id="lightCheck">✓</span>
+            </button>
+            <button class="look" id="darkMode" type="button" aria-pressed="false" aria-label="Use dark appearance">
+              <div class="preview dark">
+                <div class="time">9:41</div><div class="wallpaper"></div>
+                <div class="preview-lines"><i></i><i></i></div>
+              </div>
+              <span>Dark</span><span class="empty-check" id="darkCheck"></span>
+            </button>
+          </div>
+          <div class="line"></div>
+          <div class="row"><span>Automatic</span><button class="toggle" id="automaticToggle" type="button" aria-label="Automatic appearance"></button></div>
+        </div>
+      </section>
+
+      <section>
+        <div class="card">
+          <label class="slider-row">
+            <span class="small-a">A</span><input id="textSize" type="range" min="0" max="100" value="46" aria-label="Text size"><span class="large-a">A</span>
+          </label>
+          <div class="line"></div>
+          <div class="row"><span>Bold Text</span><button class="toggle" id="boldToggle" type="button" aria-label="Bold text"></button></div>
+        </div>
+      </section>
+
+      <section>
+        <p class="label">BRIGHTNESS</p>
+        <div class="card">
+          <label class="slider-row">
+            <span class="sun small">☀︎</span><input type="range" min="0" max="100" value="58" aria-label="Brightness"><span class="sun large">☀︎</span>
+          </label>
+          <div class="line"></div>
+          <div class="row"><span>True Tone</span><button class="toggle on" type="button" aria-label="True Tone"></button></div>
+        </div>
+        <p class="footnote">Automatically adapts the display to make colors appear consistent in different ambient lighting conditions.</p>
+      </section>
+
+      <section>
+        <p class="label">PRIVACY</p>
+        <div class="card">
+          <div class="row privacy-row">
+            <span class="privacy-title"><b>Privacy Screen</b><small id="privacyState">Off</small></span>
+            <button class="toggle" id="privacyToggle" type="button" role="switch" aria-checked="false" aria-label="Privacy Screen"></button>
+          </div>
+          <div class="privacy-controls" id="privacyControls">
+            <div class="line"></div>
+            <label class="intensity">
+              <span><b>Screen Dimming</b><strong id="intensityValue">72%</strong></span>
+              <input id="intensity" type="range" min="25" max="100" value="72" aria-label="Privacy screen dimming intensity">
+            </label>
+            <div class="meter"><span id="meterDot"></span></div>
+            <button class="calibrate" id="calibrate" type="button">Calibrate Current Position</button>
+          </div>
+        </div>
+        <p class="footnote" id="privacyNote">The screen becomes darker as your iPhone tilts away from you.</p>
+      </section>
+
+      <section class="night">
+        <div class="card">
+          <button class="row" type="button"><span>Night Shift</span><span class="value">Off <i>›</i></span></button>
+        </div>
+      </section>
+    </div>
+
+    <div class="shade" id="shade" aria-hidden="true"></div>
+  </main>
+
+  <script>
+    const app = document.getElementById('app');
+    const privacyToggle = document.getElementById('privacyToggle');
+    const privacyControls = document.getElementById('privacyControls');
+    const privacyState = document.getElementById('privacyState');
+    const privacyNote = document.getElementById('privacyNote');
+    const intensity = document.getElementById('intensity');
+    const intensityValue = document.getElementById('intensityValue');
+    const meterDot = document.getElementById('meterDot');
+    const shade = document.getElementById('shade');
+    const textSize = document.getElementById('textSize');
+    const boldToggle = document.getElementById('boldToggle');
+    const automaticToggle = document.getElementById('automaticToggle');
+    const lightMode = document.getElementById('lightMode');
+    const darkMode = document.getElementById('darkMode');
+    const lightCheck = document.getElementById('lightCheck');
+    const darkCheck = document.getElementById('darkCheck');
+    const calibrate = document.getElementById('calibrate');
+    const themeColor = document.querySelector('meta[name="theme-color"]');
+
+    let privacyEnabled = false;
+    let baseline = null;
+    let currentOpacity = 0;
+    let isDark = false;
+
+    document.querySelectorAll('.toggle:not(#privacyToggle):not(#boldToggle):not(#automaticToggle)').forEach((toggle) => {
+      toggle.addEventListener('click', () => toggle.classList.toggle('on'));
+    });
+
+    function updateThemeColor() {
+      const base = isDark ? 28 : 242;
+      const dimmed = Math.round(base * (1 - currentOpacity));
+      const hex = dimmed.toString(16).padStart(2, '0');
+      themeColor.setAttribute('content', '#' + hex + hex + hex);
+    }
+
+    function setAppearance(dark) {
+      isDark = dark;
+      app.classList.toggle('dark-mode', dark);
+      document.documentElement.style.background = dark ? '#1c1c1e' : '#f2f2f7';
+      document.body.style.background = dark ? '#1c1c1e' : '#f2f2f7';
+      lightMode.setAttribute('aria-pressed', String(!dark));
+      darkMode.setAttribute('aria-pressed', String(dark));
+      lightCheck.className = dark ? 'empty-check' : 'check';
+      lightCheck.textContent = dark ? '' : '✓';
+      darkCheck.className = dark ? 'check' : 'empty-check';
+      darkCheck.textContent = dark ? '✓' : '';
+      updateThemeColor();
+    }
+
+    lightMode.addEventListener('click', () => {
+      automaticToggle.classList.remove('on');
+      setAppearance(false);
+    });
+
+    darkMode.addEventListener('click', () => {
+      automaticToggle.classList.remove('on');
+      setAppearance(true);
+    });
+
+    automaticToggle.addEventListener('click', () => {
+      automaticToggle.classList.toggle('on');
+      if (automaticToggle.classList.contains('on')) {
+        setAppearance(window.matchMedia('(prefers-color-scheme: dark)').matches);
+      }
+    });
+
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (event) => {
+      if (automaticToggle.classList.contains('on')) setAppearance(event.matches);
+    });
+
+    boldToggle.addEventListener('click', () => {
+      boldToggle.classList.toggle('on');
+      app.style.fontWeight = boldToggle.classList.contains('on') ? '600' : '400';
+    });
+
+    textSize.addEventListener('input', () => {
+      document.querySelector('.content').style.fontSize = (15 + Number(textSize.value) * .018) + 'px';
+    });
+
+    intensity.addEventListener('input', () => {
+      intensityValue.textContent = intensity.value + '%';
+    });
+
+    function setPrivacy(enabled) {
+      privacyEnabled = enabled;
+      privacyToggle.classList.toggle('on', enabled);
+      privacyToggle.setAttribute('aria-checked', String(enabled));
+      privacyControls.classList.toggle('open', enabled);
+      privacyState.textContent = enabled ? 'Active' : 'Off';
+      if (!enabled) {
+        baseline = null;
+        currentOpacity = 0;
+        shade.style.opacity = '0';
+        meterDot.style.transform = 'translateX(0px)';
+        updateThemeColor();
+      }
+    }
+
+    function calibratePosition() {
+      baseline = null;
+      currentOpacity = 0;
+      shade.style.opacity = '0';
+      meterDot.style.transform = 'translateX(0px)';
+      updateThemeColor();
+    }
+
+    calibrate.addEventListener('click', calibratePosition);
+
+    async function enablePrivacy() {
+      if (!('DeviceOrientationEvent' in window)) {
+        privacyNote.textContent = 'Motion sensing is not available in this browser.';
+        privacyNote.classList.add('error');
+        return;
+      }
+
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const result = await DeviceOrientationEvent.requestPermission();
+          if (result !== 'granted') throw new Error('denied');
+        } catch (_) {
+          privacyNote.textContent = 'Motion access was denied. Allow Motion & Orientation Access in Safari settings and try again.';
+          privacyNote.classList.add('error');
+          return;
+        }
+      }
+
+      privacyNote.classList.remove('error');
+      privacyNote.textContent = 'Privacy Screen is active. Tilt your iPhone to test the effect.';
+      calibratePosition();
+      setPrivacy(true);
+    }
+
+    privacyToggle.addEventListener('click', () => {
+      if (privacyEnabled) setPrivacy(false);
+      else enablePrivacy();
+    });
+
+    window.addEventListener('deviceorientation', (event) => {
+      if (!privacyEnabled || event.beta == null || event.gamma == null) return;
+      if (!baseline) {
+        baseline = { beta: event.beta, gamma: event.gamma };
+        currentOpacity = 0;
+        shade.style.opacity = '0';
+        updateThemeColor();
+        return;
+      }
+
+      const deltaGamma = event.gamma - baseline.gamma;
+      const deltaBeta = event.beta - baseline.beta;
+      const sideways = Math.min(Math.max(0, Math.abs(deltaGamma) - 7) / 45, 1);
+      const forward = Math.min(Math.max(0, Math.abs(deltaBeta) - 10) / 52, 1);
+      const angle = Math.max(sideways, forward * .72);
+      const opacity = Math.min(angle * (Number(intensity.value) / 100) * .92, .84);
+      currentOpacity = opacity < .018 ? 0 : opacity;
+
+      shade.style.opacity = String(currentOpacity);
+      meterDot.style.transform = 'translateX(' + Math.max(-43, Math.min(43, deltaGamma)) + 'px)';
+      updateThemeColor();
+    }, true);
+  </script>
+</body>
+</html>
